@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSIRT | Protocolo Institucional de Respuesta a Incidentes</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #22c55e;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 40px; }
+
+    header {
+      background: #020617;
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand h1 { font-size: 1.2rem; color: var(--accent); }
+    .brand p { font-size: 0.85rem; color: var(--muted); }
+    .badge-critical {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      letter-spacing: 0.5px;
+    }
+
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 20px; }
+
+    /* KPI / Timers */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; }
+    .kpi-value { font-size: 1.6rem; font-weight: 700; margin-top: 4px; color: var(--text); }
+    .kpi-sub { font-size: 0.8rem; color: var(--accent); margin-top: 4px; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active { background: var(--accent); color: #020617; border-color: var(--accent); }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Cards & Checklists */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 1.15rem; margin-bottom: 12px; color: var(--accent); }
+    .card p { color: var(--muted); font-size: 0.92rem; margin-bottom: 12px; }
+
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .checklist-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--success);
+      cursor: pointer;
+    }
+    .checklist-item.done { opacity: 0.65; text-decoration: line-through; }
+    .checklist-item strong { color: var(--text); display: block; }
+    .checklist-item span { color: var(--muted); font-size: 0.88rem; }
+
+    /* Progress bar */
+    .progress-wrap { background: #020617; border-radius: 999px; height: 10px; overflow: hidden; margin-bottom: 16px; }
+    .progress-bar { height: 100%; background: var(--success); width: 0%; transition: width 0.3s; }
+
+    /* Forms & Tables */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    input[type="text"], input[type="file"], select, textarea {
+      width: 100%;
+      padding: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .btn {
+      background: var(--accent);
+      color: #020617;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    .btn-danger { background: var(--danger); color: white; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+    th, td { border: 1px solid var(--border); padding: 10px; text-align: left; vertical-align: top; }
+    th { background: #020617; color: var(--accent); }
+    .hash-code { font-family: monospace; font-size: 0.78rem; color: var(--warning); word-break: break-all; }
+
+    @media print {
+      body { background: white; color: black; }
+      .tabs, .no-print { display: none !important; }
+      .section { display: block !important; page-break-inside: avoid; }
+      .card, .kpi-card { border: 1px solid #ccc; background: white; color: black; }
+      th { background: #eee; color: black; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>CSIRT | Protocolo Institucional de Respuesta a Incidentes</h1>
+    <p>IEESSPP Michoacán — Maestría en Derechos Humanos y Ciberseguridad</p>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <span class="badge-critical">CRITICIDAD: ALTO / CRÍTICO</span>
+    <button class="btn btn-outline no-print" onclick="window.print()">Exportar Reporte / PDF</button>
+    <button class="btn btn-danger no-print" onclick="clearAllState()">Reiniciar Todo</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">RTO Restante (Objetivo: 4 hrs)</div>
+      <div class="kpi-value" id="rto-timer">04:00:00</div>
+      <div class="kpi-sub">
+        <button class="btn no-print" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleTimer()">Iniciar / Pausar</button>
+        <button class="btn btn-outline no-print" style="padding:4px 8px; font-size:0.75rem;" onclick="resetTimer()">Reiniciar</button>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">RPO Máximo Permitido</div>
+      <div class="kpi-value">24 Horas</div>
+      <div class="kpi-sub">Respaldo nocturno íntegro disponible</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Activos Comprometidos</div>
+      <div class="kpi-value">3 Servidores</div>
+      <div class="kpi-sub">Incluye BD con datos personales sensibles</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Progreso Global del Protocolo</div>
+      <div class="kpi-value" id="global-progress">0%</div>
+      <div class="kpi-sub" id="global-count">0 de 0 acciones completadas</div>
+    </div>
+  </div>
+
+  <!-- Navegación -->
+  <div class="tabs no-print">
+    <button class="tab-btn active" onclick="openTab('identificacion', this)">1. Identificación</button>
+    <button class="tab-btn" onclick="openTab('contencion', this)">2. Contención</button>
+    <button class="tab-btn" onclick="openTab('investigacion', this)">3. Investigación</button>
+    <button class="tab-btn" onclick="openTab('custodia', this)">4-5. Evidencia y Custodia</button>
+    <button class="tab-btn" onclick="openTab('continuidad', this)">6-7. Continuidad y Recuperación</button>
+    <button class="tab-btn" onclick="openTab('mejora', this)">8. Mejora Continua</button>
+  </div>
+
+  <!-- 1. IDENTIFICACIÓN -->
+  <div id="identificacion" class="section active">
+    <div class="card">
+      <h2>Diagnóstico Técnico-Jurídico del Incidente</h2>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Elemento</th><th>Descripción del Escenario</th></tr>
+          <tr><td><strong>Tipo de Incidente</strong></td><td>Intrusión informática con escalamiento de privilegios, modificación no autorizada de archivos (sabotaje o fase inicial de ransomware) y exfiltración activa de información personal sensible.</td></tr>
+          <tr><td><strong>Activos Afectados</strong></td><td>Tres servidores institucionales centrales (incluyendo BD con datos personales sensibles), cuentas con sesiones comprometidas y servicios inaccesibles desde las 08:15 hrs.</td></tr>
+          <tr><td><strong>Vector de Ataque</strong></td><td>Compromiso de credenciales legítimas (phishing o fuerza bruta ante ausencia de MFA), acceso remoto desde ubicaciones inusuales y movimiento lateral.</td></tr>
+          <tr><td><strong>Marco Legal Aplicable</strong></td><td>Art. 16 Constitucional, Art. 227 del CNPP (Cadena de Custodia), Arts. 38-41 LGPDPPSO e ISO/IEC 27035-1:2023.</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. CONTENCIÓN -->
+  <div id="contencion" class="section">
+    <div class="card">
+      <h2>Contención Inmediata (Sin destruir evidencia volátil)</h2>
+      <div class="progress-wrap"><div class="progress-bar" id="prog-contencion"></div></div>
+      <div id="list-contencion"></div>
+    </div>
+  </div>
+
+  <!-- 3. INVESTIGACIÓN -->
+  <div id="investigacion" class="section">
+    <div class="card">
+      <h2>Investigación y Recopilación de Telemetría</h2>
+      <div class="progress-wrap"><div class="progress-bar" id="prog-investigacion"></div></div>
+      <div id="list-investigacion"></div>
+    </div>
+  </div>
+
+  <!-- 4-5. EVIDENCIA Y CADENA DE CUSTODIA -->
+  <div id="custodia" class="section">
+    <div class="card no-print">
+      <h2>Registrar Nueva Evidencia (Art. 227 CNPP) + Generador SHA-256</h2>
+      <p>Selecciona un archivo digital real para calcular su firma criptográfica SHA-256 automáticamente. Si es un indicio físico sin archivo adjunto, deja el selector vacío.</p>
+      <div class="form-grid">
+        <input type="text" id="ev-id" placeholder="No. Evidencia (ej. EV-04)" />
+        <input type="text" id="ev-desc" placeholder="Descripción del indicio" />
+        <input type="text" id="ev-entrega" placeholder="Persona que Entrega" />
+        <input type="text" id="ev-recibe" placeholder="Persona que Recibe" />
+        <input type="text" id="ev-ubicacion" placeholder="Ubicación" />
+        <input type="text" id="ev-accion" placeholder="Acción Realizada" />
+      </div>
+      <div class="form-grid">
+        <div>
+          <label style="font-size:0.8rem; color:var(--muted);">Archivo digital para calcular SHA-256 (opcional):</label>
+          <input type="file" id="ev-file" onchange="hashFile()" />
+        </div>
+        <div>
+          <label style="font-size:0.8rem; color:var(--muted);">Hash SHA-256 resultante:</label>
+          <input type="text" id="ev-hash" placeholder="Se calculará al adjuntar archivo..." readonly />
+        </div>
+      </div>
+      <button class="btn" onclick="addEvidence()">Agregar a Cadena de Custodia</button>
+    </div>
+
+    <div class="card">
+      <h2>Registro Cronológico de Cadena de Custodia</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Descripción</th>
+              <th>Fecha y Hora</th>
+              <th>Entrega / Recibe</th>
+              <th>Ubicación y Acción</th>
+              <th>Integridad (SHA-256)</th>
+            </tr>
+          </thead>
+          <tbody id="custody-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6-7. CONTINUIDAD Y RECUPERACIÓN -->
+  <div id="continuidad" class="section">
+    <div class="card">
+      <h2>Procedimiento Alternativo de Contingencia (Continuidad Operativa)</h2>
+      <p><strong>Servicios Prioritarios:</strong> Atención y registro de trámites ciudadanos urgentes, consulta de expedientes con términos legales perentorios y validación de identidad operativa.</p>
+      <p><strong>Operación Alterna:</strong> Activación inmediata de ventanillas de recepción mediante bitácoras físicas foliadas y formularios locales desconectados de la red comprometida, con captura diferida priorizada tras validar la restauración.</p>
+    </div>
+    <div class="card">
+      <h2>Criterios de Recuperación Segura a Producción</h2>
+      <div class="progress-wrap"><div class="progress-bar" id="prog-recuperacion"></div></div>
+      <div id="list-recuperacion"></div>
+    </div>
+  </div>
+
+  <!-- 8. MEJORA CONTINUA -->
+  <div id="mejora" class="section">
+    <div class="card">
+      <h2>Acciones Correctivas y Mejora Continua</h2>
+      <div class="progress-wrap"><div class="progress-bar" id="prog-mejora"></div></div>
+      <div id="list-mejora"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'csirt_ieesspp_state_v1';
+
+  const checklists = {
+    contencion: [
+      { title: "Aislamiento lógico de red (VLAN de cuarentena)", desc: "Desconectar los 3 servidores de la red e Internet sin apagarlos ni reiniciarlos para conservar memoria RAM." },
+      { title: "Bloqueo perimetral de direcciones IP sospechosas", desc: "Bloquear bidireccionalmente en firewall y proxy todas las IP externas con conexiones salientes anómalas." },
+      { title: "Revocación de sesiones y suspensión de cuentas", desc: "Inhabilitar cuentas con accesos desde ubicaciones inusuales, revocar tokens y forzar cambio de contraseñas privilegiadas." },
+      { title: "Segmentación y restricción de movimiento lateral", desc: "Cerrar temporalmente puertos administrativos internos (RDP, SMB, SSH) hacia servidores críticos no afectados." },
+      { title: "Protección inmediata del respaldo nocturno", desc: "Verificar aislamiento lógico/físico (inmutabilidad/offline) del respaldo de la noche anterior." },
+      { title: "Notificación al Oficial de Protección de Datos Personales", desc: "Activar protocolo legal de evaluación de brecha y notificación conforme a Arts. 38-41 de la LGPDPPSO." }
+    ],
+    investigacion: [
+      { title: "Registros de Active Directory / IAM", desc: "Recopilar bitácoras de inicios de sesión exitosos/fallidos, IP de origen y cambios de privilegios (últimas 72 h)." },
+      { title: "Telemetría de red y Firewall/IDS", desc: "Analizar flujos NetFlow, consultas DNS y volumen de datos salientes para cuantificar exfiltración." },
+      { title: "Registros del SO y Aplicaciones (Event Logs)", desc: "Revisar tareas programadas, nuevos servicios, procesos en ejecución y marcas de tiempo (MACB)." },
+      { title: "Alertas de EDR / Antivirus", desc: "Extraer detecciones de binarios sospechosos, scripts ejecutados o intentos de desactivación de controles." }
+    ],
+    recuperacion: [
+      { title: "Erradicación de causa raíz (Re-imaging)", desc: "Reinstalación limpia del sistema operativo desde fuentes oficiales verificadas en hardware sanitizado." },
+      { title: "Remediación de vulnerabilidades (Hardening)", desc: "Aplicación de parches críticos pendientes y cierre de puertos o servicios innecesarios." },
+      { title: "Validación forense del respaldo nocturno", desc: "Escaneo exhaustivo del respaldo en entorno aislado (sandbox) para descartar backdoors o malware latente." },
+      { title: "Rotación total de credenciales + MFA", desc: "Cambio obligatorio de contraseñas de administradores, cuentas de servicio y certificados digitales." },
+      { title: "Monitoreo intensivo post-restauración (72 h)", desc: "Supervisión continua mediante EDR y SIEM durante las primeras 72 horas de operación." }
+    ],
+    mejora: [
+      { title: "Implementación obligatoria de MFA", desc: "Exigir autenticación multifactor en todos los accesos remotos, administrativos y sistemas con datos personales." },
+      { title: "Microsegmentación de red (Zero Trust)", desc: "Aislar servidores de bases de datos sensibles con listas de control de acceso estrictas." },
+      { title: "Gestión automatizada de parches", desc: "Establecer ventanas periódicas y remediación de vulnerabilidades críticas en máximo 72 horas." },
+      { title: "Monitoreo de comportamiento (UEBA/SIEM)", desc: "Configurar alertas ante inicios fuera de horario, ubicaciones atípicas o transferencias masivas." },
+      { title: "Concientización y simulacros trimestrales", desc: "Campañas de phishing simulado y ejercicios de respuesta a incidentes (tabletop)." }
+    ]
+  };
+
+  const defaultCustody = [
+    {
+      id: "EV-01",
+      desc: "Volcado de memoria RAM (32 GB) del Servidor 01 (Base de Datos).",
+      date: "01/12/2026 08:45 hrs",
+      entrega: "Ing. Carlos Méndez (Admin. Servidores)",
+      recibe: "Mtro. Luis Ortega (Perito Forense)",
+      ubicacion: "Site Central, Rack A2",
+      accion: "Adquisición volátil en medio externo cifrado. Equipo aislado sin reiniciar.",
+      hash: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
+    {
+      id: "EV-02",
+      desc: "Imagen forense bit a bit de disco duro (1 TB) del Servidor 01.",
+      date: "01/12/2026 09:30 hrs",
+      entrega: "Mtro. Luis Ortega (Perito Forense)",
+      recibe: "Lic. Ana Torres (Bóveda Evidencia)",
+      ubicacion: "Laboratorio Forense Digital",
+      accion: "Clonación con bloqueador de escritura y traslado en bolsa antiestática.",
+      hash: "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4"
+    },
+    {
+      id: "EV-03",
+      desc: "Exportación de logs de Firewall perimetral y registros de acceso (48 h).",
+      date: "01/12/2026 10:00 hrs",
+      entrega: "Ing. Sofía Ruiz (Seguridad Perimetral)",
+      recibe: "Mtro. Luis Ortega (Perito Forense)",
+      ubicacion: "Centro de Operaciones (SOC)",
+      accion: "Extracción y firmado criptográfico de bitácoras de conexiones externas.",
+      hash: "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae"
+    }
+  ];
+
+  let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+    checked: {},
+    custody: defaultCustody,
+    rtoRemaining: 14400
+  };
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function clearAllState() {
+    if (confirm("¿Seguro que deseas borrar todo el progreso y restaurar los valores iniciales?")) {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+  }
+
+  function renderChecklists() {
+    Object.keys(checklists).forEach(key => {
+      const container = document.getElementById(`list-${key}`);
+      container.innerHTML = '';
+      checklists[key].forEach((item, idx) => {
+        const itemId = `${key}-${idx}`;
+        const isChecked = !!state.checked[itemId];
+
+        const label = document.createElement('label');
+        label.className = `checklist-item ${isChecked ? 'done' : ''}`;
+        label.id = `item-${itemId}`;
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = isChecked;
+        checkbox.addEventListener('change', () => {
+          state.checked[itemId] = checkbox.checked;
+          label.classList.toggle('done', checkbox.checked);
+          saveState();
+          updateProgress();
+        });
+
+        const textDiv = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = item.title;
+        const span = document.createElement('span');
+        span.textContent = item.desc;
+
+        textDiv.appendChild(strong);
+        textDiv.appendChild(span);
+        label.appendChild(checkbox);
+        label.appendChild(textDiv);
+        container.appendChild(label);
+      });
+    });
+    updateProgress();
+  }
+
+  function updateProgress() {
+    let totalAll = 0, doneAll = 0;
+    Object.keys(checklists).forEach(key => {
+      const total = checklists[key].length;
+      const done = checklists[key].filter((_, idx) => state.checked[`${key}-${idx}`]).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById(`prog-${key}`).style.width = pct + '%';
+      totalAll += total;
+      doneAll += done;
+    });
+    const globalPct = totalAll ? Math.round((doneAll / totalAll) * 100) : 0;
+    document.getElementById('global-progress').textContent = globalPct + '%';
+    document.getElementById('global-count').textContent = `${doneAll} de ${totalAll} acciones completadas`;
+  }
+
+  function escapeHTML(str) {
+    const p = document.createElement('p');
+    p.textContent = str;
+    return p.innerHTML;
+  }
+
+  function renderCustody() {
+    const tbody = document.getElementById('custody-body');
+    tbody.innerHTML = '';
+
+    state.custody.forEach(r => {
+      const tr = document.createElement('tr');
+
+      const tdId = document.createElement('td');
+      const strongId = document.createElement('strong');
+      strongId.textContent = r.id;
+      tdId.appendChild(strongId);
+
+      const tdDesc = document.createElement('td');
+      tdDesc.textContent = r.desc;
+
+      const tdDate = document.createElement('td');
+      tdDate.textContent = r.date;
+
+      const tdPeople = document.createElement('td');
+      tdPeople.innerHTML = `<strong>Entrega:</strong> ${escapeHTML(r.entrega)}<br><strong>Recibe:</strong> ${escapeHTML(r.recibe)}`;
+
+      const tdLoc = document.createElement('td');
+      tdLoc.innerHTML = `<strong>Ubicación:</strong> ${escapeHTML(r.ubicacion)}<br>${escapeHTML(r.accion)}`;
+
+      const tdHash = document.createElement('td');
+      tdHash.className = 'hash-code';
+      tdHash.textContent = r.hash;
+
+      tr.append(tdId, tdDesc, tdDate, tdPeople, tdLoc, tdHash);
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function sha256(buffer) {
+    const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function hashFile() {
+    const file = document.getElementById('ev-file').files[0];
+    if (!file) {
+      document.getElementById('ev-hash').value = '';
+      return;
+    }
+    const buffer = await file.arrayBuffer();
+    document.getElementById('ev-hash').value = await sha256(buffer);
+  }
+
+  async function addEvidence() {
+    const nextNum = String(state.custody.length + 1).padStart(2, '0');
+    const id = document.getElementById('ev-id').value.trim() || `EV-${nextNum}`;
+    const desc = document.getElementById('ev-desc').value.trim();
+    const entrega = document.getElementById('ev-entrega').value.trim() || "No especificado";
+    const recibe = document.getElementById('ev-recibe').value.trim() || "No especificado";
+    const ubicacion = document.getElementById('ev-ubicacion').value.trim() || "Site Central";
+    const accion = document.getElementById('ev-accion').value.trim() || "Resguardo de evidencia digital";
+    const hash = document.getElementById('ev-hash').value.trim() || "N/A — Indicio físico sin archivo digital adjunto";
+
+    if (!desc) { alert("Ingresa al menos la descripción del indicio."); return; }
+
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('es-MX') + ' ' + now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) + ' hrs';
+
+    state.custody.push({ id, desc, date: dateStr, entrega, recibe, ubicacion, accion, hash });
+    saveState();
+    renderCustody();
+
+    ['ev-id', 'ev-desc', 'ev-entrega', 'ev-recibe', 'ev-ubicacion', 'ev-accion', 'ev-hash', 'ev-file'].forEach(f => document.getElementById(f).value = '');
+  }
+
+  function openTab(tabId, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  let timerInterval = null;
+  let endTime = null;
+
+  function formatTime(sec) {
+    const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+    const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+
+  function toggleTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      saveState();
+    } else {
+      endTime = Date.now() + (state.rtoRemaining * 1000);
+      timerInterval = setInterval(() => {
+        const left = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+        state.rtoRemaining = left;
+        document.getElementById('rto-timer').textContent = formatTime(left);
+        if (left === 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+      }, 250);
+    }
+  }
+
+  function resetTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    state.rtoRemaining = 14400;
+    saveState();
+    document.getElementById('rto-timer').textContent = formatTime(state.rtoRemaining);
+  }
+
+  document.getElementById('rto-timer').textContent = formatTime(state.rtoRemaining);
+  renderChecklists();
+  renderCustody();
+</script>
+</body>
+</html>
